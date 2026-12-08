@@ -47,7 +47,7 @@ Vitis Unified IDE 拒绝复用 Classic IDE 的 workspace，因此使用 Vitis Cl
 
 进一步的错误状态显示 line/frame-size mismatch 标志，但未见 AXI slave/decode 故障；帧计数中断也同时出现过。将仅由启动阶段尺寸不完整触发的 size mismatch 记录为可恢复告警，跳过启动中的不完整帧，再等待完整帧；总线访问、地址译码等硬错误仍按失败处理。成功运行时先出现一次可恢复告警，随后收到帧计数完成事件并停止 S2MM。
 
-AMD AXI VDMA PG020 的调试说明指出，启动时可能出现帧/行尺寸错误，需结合错误位和帧状态判断；因此本次没有把所有 VDMA error 一概忽略，而是限定为启动阶段的尺寸标志，并要求后续确实收到帧完成事件。
+AMD AXI VDMA PG020 的 [Hardware Debug](https://docs.amd.com/r/en-US/pg020_axi_vdma/Hardware-Debug) 说明，启动时传入部分帧会导致常见帧尺寸错误，通道不会因此停止，错误状态需要显式清除后再判断是否持续。本程序清除错误中断，只容忍一次行/帧尺寸告警；如果出现 AXI slave/decode 故障、无关 internal error 或重复尺寸错误，就按失败处理，并要求之后收到帧计数完成事件才继续。
 
 ### 5. 处理 DDR 缓存一致性和 SD 文件
 
@@ -61,7 +61,7 @@ VDMA 写入 DDR 后，PS 在读取像素前对对应缓冲区执行 `Xil_DCacheI
 - `[CAM] OV5640 initialized at 1024x768.`
 - `[VDMA] S2MM armed; starting the camera stream now`
 - `[CAPTURE] one frame received; pending=0x00001000`
-- `[SD] creating 0:/capture.bmp, expected size=2359296 + 54 bytes`
+- `[SD] creating 0:/capture.bmp, expected size=2359350 bytes`
 - `[OK] saved 0:/capture.bmp (2359350 bytes, 1024x768 BMP)`
 - `[DONE] capture and SD write completed.`
 
